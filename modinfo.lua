@@ -194,10 +194,43 @@ configuration_options =
         default = true,
     },
     {
+        name = "LOOT_PUMP_MATCH_ONLY",
+        label = Text("Only Store Items Already in the Container", "只收纳箱内已有物品"),
+        hover = Text("A container must already hold at least one of the same item. Leave a sample in each container you want to use.",
+            "容器里至少已有一件同种物品时，泵才会往里放。可以先手动放入一件作为样品。"),
+        options = {
+            { description = Text("No", "关闭"), data = false },
+            { description = Text("Yes", "开启"), data = true },
+        },
+        default = false,
+    },
+    {
         name = "LOOT_PUMP_OVERFLOW",
         label = Text("Allow Overflow Throws", "满箱接力"),
         hover = Text("Drop one ordinary item at a time beside a full container so another pump can collect it.",
             "每次把一件普通物品投到满箱旁，再由另一台泵接手。"),
+        options = {
+            { description = Text("No", "关闭"), data = false },
+            { description = Text("Yes", "开启"), data = true },
+        },
+        default = false,
+    },
+    {
+        name = "LOOT_PUMP_SKIP_ROBOTS",
+        label = Text("Skip Robots and Remote", "排除螨地爬、薇机人和遥控器"),
+        hover = Text("Leave Terramites, W.I.N.bots and the Handy Remote on the ground.",
+            "地上的螨地爬、薇机人和称手遥控器不会被收纳。"),
+        options = {
+            { description = Text("No", "关闭"), data = false },
+            { description = Text("Yes", "开启"), data = true },
+        },
+        default = false,
+    },
+    {
+        name = "LOOT_PUMP_SKIP_BAIT",
+        label = Text("Skip Pig Skin, Tallbird Eggs and Powdercake", "排除猪皮、高脚鸟蛋和芝士蛋糕"),
+        hover = Text("Leave Pig Skin, Tallbird Eggs and Powdercake on the ground.",
+            "地上的猪皮、高脚鸟蛋和芝士蛋糕（粉末蛋糕）不会被收纳。"),
         options = {
             { description = Text("No", "关闭"), data = false },
             { description = Text("Yes", "开启"), data = true },
