@@ -5,8 +5,8 @@ return {
     LOOT_PUMP_TWOZN = false,
     LOOT_PUMP_EQUIP = true,
     LOOT_PUMP_WALLS = true,
-    LOOT_PUMP_STACKS = false,
-    LOOT_PUMP_OVERFLOW = true,
+    LOOT_PUMP_STACKS = true,
+    LOOT_PUMP_OVERFLOW = false,
     LOOT_PUMP_DELAY = 1,
     LOOT_PUMP_INTERVAL = 0.5,
 }

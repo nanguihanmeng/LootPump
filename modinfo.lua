@@ -146,22 +146,22 @@ configuration_options =
     {
         name = "LOOT_PUMP_STACKS",
         label = "Collect Stacks",
-        hover = "Collect up to one destination slot per throw. Overflow throws still move one item.",
-        options = {
-            { description = "No", data = false },
-            { description = "Yes", data = true },
-        },
-        default = false,
-    },
-    {
-        name = "LOOT_PUMP_OVERFLOW",
-        label = "Allow Overflow Throws",
-        hover = "Drop items at a full container to feed another pump. Disable this to leave overflow where it lies.",
+        hover = "Move the whole stack when it fits, or only what the destination can hold.",
         options = {
             { description = "No", data = false },
             { description = "Yes", data = true },
         },
         default = true,
+    },
+    {
+        name = "LOOT_PUMP_OVERFLOW",
+        label = "Allow Overflow Throws",
+        hover = "Allow ordinary items to land beside a full container so another pump can collect them.",
+        options = {
+            { description = "No", data = false },
+            { description = "Yes", data = true },
+        },
+        default = false,
     },
     {
         name = "LOOT_PUMP_DELAY",

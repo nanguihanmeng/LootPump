@@ -165,37 +165,41 @@ local function FindNearbyContainers(pump, inner_range, outer_range)
     return containers
 end
 
--- Return the slot, its capacity, whether it groups with the item, and whether this container accepts the item type.
-local function FindContainerSlot(container, item)
+-- Plan explicit legal slots before moving any items. Native GiveItem owns each insertion.
+local function FindContainerSlots(container, item, count)
     local stack = item.components.stackable
     local accepts_stacks = stack ~= nil and container:AcceptsStacks()
-    local size = accepts_stacks and stack:StackSize() or 1
     local specific = container:GetSpecificSlotForItem(item)
     local first = specific or 1
     local last = specific or container:GetNumSlots()
-    local empty, empty_capacity, has_same, accepts_item
+    local merging, empty = {}, {}
+    local capacity, has_same, accepts_item = 0, false, false
 
     for slot = first, last do
         if container:CanTakeItemInSlot(item, slot) then
             accepts_item = true
             local existing = container:GetItemInSlot(slot)
             if existing == nil then
-                if empty == nil then
-                    empty = slot
-                    empty_capacity = accepts_stacks
-                        and math.min(size, container.infinitestacksize and size or (stack.originalmaxsize or stack.maxsize)) or 1
-                end
+                local room = accepts_stacks
+                    and (container.infinitestacksize and count or (stack.originalmaxsize or stack.maxsize)) or 1
+                empty[#empty + 1] = { slot = slot, room = math.min(room, count) }
+                capacity = capacity + room
             elseif existing.prefab == item.prefab then
                 has_same = true
                 local other_stack = existing.components.stackable
                 if accepts_stacks and other_stack ~= nil and other_stack:CanStackWith(item)
                     and stack:CanStackWith(existing) and other_stack:RoomLeft() > 0 then
-                    return slot, math.min(size, other_stack:RoomLeft()), true, true
+                    local room = other_stack:RoomLeft()
+                    merging[#merging + 1] = { slot = slot, room = math.min(room, count) }
+                    capacity = capacity + room
                 end
             end
         end
     end
-    return empty, empty_capacity, has_same, accepts_item
+    for _, entry in ipairs(empty) do
+        merging[#merging + 1] = entry
+    end
+    return merging, math.min(count, capacity), has_same, accepts_item
 end
 
 local function GetPerishRate(target, item)
@@ -223,27 +227,35 @@ local function GetPerishRate(target, item)
     return SPOILED_ITEMS[item.prefab] and 1 or math.min(rate, 1)
 end
 
+local function GetItemCount(item)
+    local stack = item.components.stackable
+    return config.LOOT_PUMP_STACKS and stack ~= nil and stack:StackSize() or 1
+end
+
 local function LookForContainers(containers, item, allow_overflow)
-    local best, best_perish, overflow, overflow_count = nil, 1, nil, 0
+    local count = GetItemCount(item)
+    local best, best_capacity, best_priority, best_matches
+    local overflow, overflow_count = nil, 0
     for _, container in ipairs(containers) do
-        local slot, capacity, matches, accepts_item = FindContainerSlot(container, item)
-        local perish = accepts_item and GetPerishRate(container.inst, item)
-        if perish and slot ~= nil then
-            if matches then
-                return container.inst, capacity, false
-            end
-            if best == nil or perish < best_perish then
-                best, best_perish = { container.inst, capacity }, perish
-            end
-        elseif perish and allow_overflow and container:IsFull() then
-            overflow_count = overflow_count + 1
-            if math.random(overflow_count) == 1 then
-                overflow = container.inst
+        local priority = GetPerishRate(container.inst, item)
+        if priority ~= nil then
+            local _, capacity, matches, accepts_item = FindContainerSlots(container, item, count)
+            if capacity > 0 then
+                matches = matches == true
+                if best == nil or priority < best_priority or (priority == best_priority
+                    and (capacity > best_capacity or (capacity == best_capacity and matches and not best_matches))) then
+                    best, best_capacity, best_priority, best_matches = container.inst, capacity, priority, matches
+                end
+            elseif allow_overflow and accepts_item and container:IsFull() then
+                overflow_count = overflow_count + 1
+                if math.random(overflow_count) == 1 then
+                    overflow = container.inst
+                end
             end
         end
     end
     if best ~= nil then
-        return best[1], best[2], false
+        return best, best_capacity, false
     end
     if overflow ~= nil then
         return overflow, 1, true
@@ -257,7 +269,8 @@ return {
     LookForItems = LookForItems,
     FindNearbyContainers = FindNearbyContainers,
     CheckValidContainer = CheckValidContainer,
-    FindContainerSlot = FindContainerSlot,
+    FindContainerSlots = FindContainerSlots,
     GetPerishRate = GetPerishRate,
+    GetItemCount = GetItemCount,
     LookForContainers = LookForContainers,
 }

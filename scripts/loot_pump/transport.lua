@@ -99,12 +99,12 @@ local function CheckDropPoint(pos, platform)
         and TheWorld.Map:GetPlatformAtPoint(pos.x, pos.z) == platform
 end
 
-local function Settle(item, transfer)
+local function Settle(item, transfer, at_origin)
     local inventory = item.components.inventoryitem
     if inventory == nil or item.Physics == nil or inventory:IsHeld() or item:IsInLimbo() then
         return
     end
-    local pos = item:GetPosition()
+    local pos = at_origin and transfer.origin:GetPosition() or item:GetPosition()
     local platform = transfer.origin.walkable_platform
     if platform ~= nil and not platform:IsValid() then
         platform = nil
@@ -143,16 +143,55 @@ local function CanFinish(item, transfer)
         and routing.CheckValidContainer(pump, transfer.target, INNER_RANGE, OUTER_RANGE)
 end
 
-local function GiveItem(container, item)
+local function GiveItem(container, item, transfer)
     local target = container.inst
     if routing.GetPerishRate(target, item) == nil or not target:IsValid()
         or target.components.container ~= container or not item:IsValid() or not routing.CanMoveItem(item) then
         return false
     end
-    local slot, capacity = routing.FindContainerSlot(container, item)
-    local stack = item.components.stackable
-    return slot ~= nil and capacity >= (stack ~= nil and stack:StackSize() or 1)
-        and container:GiveItem(item, slot, nil, false)
+    local deposited = false
+    local remaining = routing.GetItemCount(item)
+    local pos = item:GetPosition()
+    for _ = 1, container:GetNumSlots() do
+        if remaining == 0 or not item:IsValid() or not target:IsValid() or target.components.container ~= container
+            or not routing.CanMoveItem(item) then
+            break
+        end
+        local stack = item.components.stackable
+        local count = stack ~= nil and stack:StackSize() or 1
+        local slots = routing.FindContainerSlots(container, item, math.min(count, remaining))
+        local entry = slots[1]
+        if entry == nil then
+            break
+        end
+        local amount = entry.room
+        local portion = item
+        if amount < count then
+            portion = stack:Get(amount)
+        end
+        if portion == nil or not portion:IsValid() then
+            break
+        end
+        if portion ~= item then
+            if target:IsValid() and target.components.container == container and routing.CanMoveItem(portion) then
+                portion.Transform:SetPosition(pos:Get())
+                entry = routing.FindContainerSlots(container, portion, amount)[1]
+            else
+                entry = nil
+            end
+        end
+        if entry == nil or entry.room < amount or not portion:IsValid() or not routing.CanMoveItem(portion)
+            or not target:IsValid() or target.components.container ~= container
+            or not container:GiveItem(portion, entry.slot, nil, false) then
+            if portion ~= item and portion:IsValid() then
+                Settle(portion, transfer, true)
+            end
+            break
+        end
+        deposited = true
+        remaining = remaining - amount
+    end
+    return deposited
 end
 
 local function ContainerHit(item)
@@ -165,7 +204,8 @@ local function ContainerHit(item)
 
     local target = transfer.target
     Release(item)
-    if item:IsValid() and GiveItem(container, item) then
+    local deposited = item:IsValid() and GiveItem(container, item, transfer)
+    if deposited then
         -- Play the vanilla animation after depositing, independently of player openers.
         if target:IsValid() and target.components.container == container
             and config.LOOT_PUMP_SOUND and ANIMATED_CONTAINERS[target.prefab]
@@ -179,11 +219,23 @@ local function ContainerHit(item)
                 end)
             end
         end
-        return
     end
-    if item:IsValid() then
-        MarkOverflow(transfer.pump, item)
-        Settle(item, transfer)
+    if item:IsValid() and routing.CanMoveItem(item) then
+        if transfer.overflow and not deposited then
+            local stack = item.components.stackable
+            local dropped = stack ~= nil and stack:StackSize() > 1 and stack:Get(1) or item
+            if dropped ~= nil and dropped:IsValid() and routing.CanMoveItem(dropped) then
+                if dropped ~= item then
+                    dropped.Transform:SetPosition(item.Transform:GetWorldPosition())
+                end
+                MarkOverflow(transfer.pump, dropped)
+                Settle(dropped, transfer)
+            end
+            if dropped == item then
+                return
+            end
+        end
+        Settle(item, transfer, true)
     end
 end
 
@@ -268,23 +320,12 @@ local function ItemHit(item)
     transfer.delay = item:DoTaskInTime(LAUNCH_DELAY, ItemFlingToContainer)
 end
 
-local function CatchItem(pump, item, target, capacity)
-    local stack = item.components.stackable
+local function CatchItem(pump, item, target, overflow)
     local pos = item:GetPosition()
     local origin = DynamicPosition(pos, item:GetCurrentPlatform())
-    if stack ~= nil and stack:StackSize() > capacity then
-        item = stack:Get(capacity)
-        if item == nil or not item:IsValid() or not routing.CanMoveItem(item) then
-            return
-        end
-        item.Transform:SetPosition(pos:Get())
-        if item.Physics == nil or not routing.CheckProjectile(item) then
-            return
-        end
-    end
 
-    -- The same item is owned by this pump from suction through the return arc.
-    local transfer = { pump = pump, target = target, origin = origin,
+    -- Keep the ground stack intact in transit. Split only beside the destination.
+    local transfer = { pump = pump, target = target, origin = origin, overflow = overflow,
         collision_mask = item.Physics:GetCollisionMask(), abort = ItemMiss, dart = item.components.projectile }
     pump._loot_pump_transfers[item] = true
     item._loot_pump_transfer = transfer
@@ -342,9 +383,9 @@ local function DoUpdate(pump)
                 end
                 local pumps = overflow_history[item]
                 local allow_overflow = config.LOOT_PUMP_OVERFLOW and (pumps == nil or not pumps[pump])
-                local target, capacity, overflow = routing.LookForContainers(containers, item, allow_overflow)
+                local target, _, overflow = routing.LookForContainers(containers, item, allow_overflow)
                 if target ~= nil then
-                    CatchItem(pump, item, target, config.LOOT_PUMP_STACKS and not overflow and capacity or 1)
+                    CatchItem(pump, item, target, overflow)
                     return
                 end
             end
