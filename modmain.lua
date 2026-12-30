@@ -1,8 +1,10 @@
 local config = GLOBAL.require("loot_pump/config")
+local INNER_SCALES = { [0.25] = true, [0.33] = true, [0.5] = true, [0.67] = true, [0.75] = true }
 for key, default in pairs(config) do
     local value = GetModConfigData(key)
     if type(value) == type(default) and (type(value) ~= "number" or (value >= 0 and value < math.huge
-        and (key == "LOOT_PUMP_DELAY" or value > 0))) then
+        and (key == "LOOT_PUMP_DELAY" or value > 0)
+        and (key ~= "LOOT_PUMP_INNER_SCALE" or INNER_SCALES[value]))) then
         config[key] = value
     end
 end

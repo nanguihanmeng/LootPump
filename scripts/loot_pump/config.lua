@@ -9,6 +9,7 @@ return {
     LOOT_PUMP_OVERFLOW = false,
     LOOT_PUMP_DELAY = 1,
     LOOT_PUMP_INTERVAL = 0.5,
+    LOOT_PUMP_INNER_SCALE = 0.5,
     LOOT_PUMP_FERTILIZER = true,
     LOOT_PUMP_SEEDS = true,
 }

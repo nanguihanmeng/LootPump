@@ -2,7 +2,7 @@ local config = require("loot_pump/config")
 local routing = require("loot_pump/routing")
 
 local OUTER_RANGE = 15 * config.LOOT_PUMP_SCALE
-local INNER_RANGE = config.LOOT_PUMP_TWOZN and OUTER_RANGE / 2 or 0
+local INNER_RANGE = config.LOOT_PUMP_TWOZN and OUTER_RANGE * config.LOOT_PUMP_INNER_SCALE or 0
 local LOOT_SPEED = 10 * config.LOOT_PUMP_SPEED
 local LAUNCH_DELAY = 0.15
 local ITEMS_PER_UPDATE = 16

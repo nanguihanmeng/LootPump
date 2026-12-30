@@ -4,14 +4,14 @@ Catches items from the ground and throw them in containers. (Autoloot)
 
 Recipe: 1 Gears, 1 Whirly Fan and 2 Electrical Doodads.
 
-The Loot Pump always priorise to launch the items on containers that already has that item inside.
+The Loot Pump collects ground items after a configurable delay. It tries to store the whole stack and leaves any remainder at its original spot. Among ordinary containers with equal room, it prefers one that already holds the same item.
 
 There are two placement rings, the inner ring defines the looting region and the outer ring defines the container region.
 NOTE: If the option "Two Zones" is activated, containers in the inner ring will not be considered by the Loot Pump.
 
-If any empty container is found in the range, the Loot Pump will throw the loots in a random container in the range, which causes the item falls on ground. This can be intentionally used to make transport lines from multiple Loot Pumps.
+By default, fertilizer goes to the Poop Flingomatic, crop seeds go to the Seedomatic, and food goes to the Salt Box, Ice Box or another preserving container. Items stay on the ground when their eligible containers have no room. With "Allow Overflow Throws" enabled, ordinary items can be dropped beside full containers for transport between pumps.
 
-The range, looting speed and the sound effects can be configured.
+The range, inner ring size, scan interval, looting speed and sound effects can be configured.
 
 #Changelog:
 
@@ -187,6 +187,19 @@ configuration_options =
             { description = "0.5 s", data = 0.5 },
             { description = "1 s", data = 1 },
             { description = "2 s", data = 2 },
+        },
+        default = 0.5,
+    },
+    {
+        name = "LOOT_PUMP_INNER_SCALE",
+        label = "Inner Ring Size",
+        hover = "Inner pickup radius as a percentage of the outer radius when Two Zones is enabled.",
+        options = {
+            { description = "25%", data = 0.25 },
+            { description = "33%", data = 0.33 },
+            { description = "50%", data = 0.5 },
+            { description = "67%", data = 0.67 },
+            { description = "75%", data = 0.75 },
         },
         default = 0.5,
     },
