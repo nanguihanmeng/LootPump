@@ -24,11 +24,21 @@ local ITEM_BLACKLIST = {
     pumpkin_lantern = true,
     redlantern = true,
     storage_robot = true,
-    tallbirdegg = true,
     trap = true,
     trap_bramble = true,
     trap_teeth = true,
+}
+
+local ROBOT_ITEMS = {
+    wagdrone_rolling = true,
+    winona_remote = true,
     winona_storage_robot = true,
+}
+
+local BAIT_ITEMS = {
+    pigskin = true,
+    powcake = true,
+    tallbirdegg = true,
 }
 
 local CONTAINER_BLACKLIST = {
@@ -81,7 +91,6 @@ local ITEM_CANT_TAGS = {
     "fire",
     "heavy",
     "outofreach",
-    "storagerobot",
     "boatmagnetbeacon",
 }
 local CONTAINER_MUST_TAGS = { "_container" }
@@ -104,12 +113,26 @@ local function IsBurning(inst)
     return burnable ~= nil and burnable:IsBurning()
 end
 
+local function CheckRobot(item)
+    -- Only packed or powered-down robots can move through ordinary containers.
+    if item.prefab == "wagdrone_rolling" then
+        return item:HasTag("companion") and item.sg ~= nil
+            and item.sg:HasStateTag("off") and item.sg:HasStateTag("idle")
+    elseif item.prefab == "winona_storage_robot" then
+        return item.sg == nil and not item._deployed
+    end
+    return not item:HasTag("storagerobot")
+end
+
 local function CanMoveItem(item)
     local inventory = item.components.inventoryitem
     return inventory ~= nil and inventory.canbepickedup and inventory.cangoincontainer
         and not inventory.canonlygoinpocket and not inventory.canonlygoinpocketorpocketcontainers
         and not inventory:IsHeld() and not item:IsInLimbo()
         and not item:HasTag("fire") and not IsBurning(item)
+        and not (config.LOOT_PUMP_SKIP_ROBOTS and ROBOT_ITEMS[item.prefab])
+        and not (config.LOOT_PUMP_SKIP_BAIT and BAIT_ITEMS[item.prefab])
+        and CheckRobot(item)
 end
 
 local function CheckProjectile(item)
@@ -133,7 +156,7 @@ local function CheckValidItem(pump, item)
         and CheckProjectile(item)
         and (config.LOOT_PUMP_EQUIP or components.equippable == nil)
         and (components.bait == nil or components.bait.trap == nil)
-        and (components.health == nil or components.health:IsDead())
+        and (components.health == nil or components.health:IsDead() or item.prefab == "wagdrone_rolling")
         and item:GetPosition().y < 0.05 and item:IsOnPassablePoint()
         and item:GetCurrentPlatform() == pump:GetCurrentPlatform()
 end
@@ -177,8 +200,15 @@ local function FindNearbyContainers(pump, inner_range, outer_range)
     return containers
 end
 
+local function HasRequiredItem(container, item)
+    return not config.LOOT_PUMP_MATCH_ONLY or container:Has(item.prefab, 1)
+end
+
 -- Plan explicit legal slots before moving any items. Native GiveItem owns each insertion.
 local function FindContainerSlots(container, item, count)
+    if not HasRequiredItem(container, item) then
+        return {}, 0, false, false
+    end
     local stack = item.components.stackable
     local accepts_stacks = stack ~= nil and container:AcceptsStacks()
     local specific = container:GetSpecificSlotForItem(item)
@@ -245,6 +275,10 @@ local function GetItemCategory(item)
     end
     if IsCropSeed(item) then
         return config.LOOT_PUMP_SEEDS and Prefabs.seedomatic ~= nil and "seeds" or "food"
+    end
+    -- Raw Tallbird Eggs do not perish, and native cold storage rejects them.
+    if item.prefab == "tallbirdegg" then
+        return "general"
     end
     local edible = item.components.edible
     if edible ~= nil then
@@ -321,6 +355,7 @@ return {
     LookForItems = LookForItems,
     FindNearbyContainers = FindNearbyContainers,
     CheckValidContainer = CheckValidContainer,
+    HasRequiredItem = HasRequiredItem,
     FindContainerSlots = FindContainerSlots,
     GetPerishRate = GetPerishRate,
     GetItemCategory = GetItemCategory,
