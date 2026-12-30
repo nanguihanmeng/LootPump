@@ -146,7 +146,17 @@ configuration_options =
     {
         name = "LOOT_PUMP_STACKS",
         label = "Collect Stacks",
-        hover = "Collect up to one destination slot per throw. Overflow throws still move one item.",
+        hover = "Move the whole stack when it fits, or only what the destination can hold.",
+        options = {
+            { description = "No", data = false },
+            { description = "Yes", data = true },
+        },
+        default = true,
+    },
+    {
+        name = "LOOT_PUMP_MATCH_ONLY",
+        label = "Only Store Items Already in the Container",
+        hover = "A container must already hold at least one of the same item. Leave a sample in each container you want to use.",
         options = {
             { description = "No", data = false },
             { description = "Yes", data = true },
@@ -156,12 +166,12 @@ configuration_options =
     {
         name = "LOOT_PUMP_OVERFLOW",
         label = "Allow Overflow Throws",
-        hover = "Drop items at a full container to feed another pump. Disable this to leave overflow where it lies.",
+        hover = "Drop one ordinary item at a time beside a full container so another pump can collect it.",
         options = {
             { description = "No", data = false },
             { description = "Yes", data = true },
         },
-        default = true,
+        default = false,
     },
     {
         name = "LOOT_PUMP_DELAY",
