@@ -33,6 +33,17 @@ end
 
 local function StopMotion(item, transfer)
     local physics = item.Physics
+    if transfer.dart_motion ~= nil then
+        transfer.dart_motion:Cancel()
+        transfer.dart_motion = nil
+    end
+    if transfer.dart ~= nil and transfer.dart == item.components.projectile and transfer.dart:IsThrown() then
+        if physics ~= nil and transfer.dart_mask ~= nil and physics:GetCollisionMask() == transfer.dart_mask then
+            physics:SetCollisionMask(transfer.collision_mask)
+            physics:ClearCollidesWith(COLLISION.LIMITS)
+        end
+        return true
+    end
     if transfer.projectile ~= nil and item.components.projectile == transfer.projectile then
         if physics ~= nil then
             transfer.projectile:Stop()
@@ -73,11 +84,14 @@ local function Release(item)
     end
     item:RemoveEventCallback("onremove", ForgetRemovedItem)
     item:RemoveEventCallback("onputininventory", transfer.abort)
-    StopMotion(item, transfer)
-    item:RemoveTag("NOCLICK")
+    item:RemoveEventCallback("onthrown", transfer.abort)
+    local dart_is_thrown = StopMotion(item, transfer)
+    if not dart_is_thrown then
+        item:RemoveTag("NOCLICK")
+    end
     item:RemoveTag("lootpump_oncatch")
     item:RemoveTag("lootpump_onflight")
-    return transfer
+    return transfer, dart_is_thrown
 end
 
 local function CheckDropPoint(pos, platform)
@@ -111,8 +125,8 @@ local function Settle(item, transfer)
 end
 
 local function ItemMiss(item)
-    local transfer = Release(item)
-    if transfer ~= nil then
+    local transfer, dart_is_thrown = Release(item)
+    if transfer ~= nil and not dart_is_thrown then
         retry_after[item] = GetTime() + 3
         Settle(item, transfer)
     end
@@ -125,6 +139,7 @@ local function CanFinish(item, transfer)
     local pump = transfer.pump
     return pump:IsValid() and pump.components.machine ~= nil and pump.components.machine:IsOn()
         and routing.CanMoveItem(item)
+        and (transfer.dart == nil or (transfer.dart == item.components.projectile and not transfer.dart:IsThrown()))
         and routing.CheckValidContainer(pump, transfer.target, INNER_RANGE, OUTER_RANGE)
 end
 
@@ -180,6 +195,35 @@ local function SetWallMask(item)
     end
 end
 
+-- Move an idle blowdart with its physics body. Its own projectile is reserved for combat.
+local function MoveDart(item, destination, onreach, lift)
+    local transfer = item._loot_pump_transfer
+    local started = GetTime()
+    local duration = math.max(0.4, math.sqrt(item:GetDistanceSqToInst(destination)) / LOOT_SPEED)
+    transfer.dart_motion = item:DoPeriodicTask(FRAMES, function()
+        if not CanFinish(item, transfer) or not destination:IsValid() then
+            ItemMiss(item)
+            return
+        end
+
+        local x, y, z = item.Transform:GetWorldPosition()
+        local tx, ty, tz = destination.Transform:GetWorldPosition()
+        local dx, dz = tx - x, tz - z
+        local distance = math.sqrt(dx * dx + dz * dz)
+        local progress = math.min(1, (GetTime() - started) / duration)
+        if distance <= 0.25 and (not lift or progress == 1) then
+            onreach(item)
+            return
+        end
+
+        local height = lift and ty + (1 - progress) * (2.25 + 4 * progress) or y
+        if distance > 0.05 then
+            item:ForceFacePoint(tx, y, tz)
+        end
+        item.Physics:SetMotorVel(math.min(LOOT_SPEED, distance / FRAMES), (height - y) / FRAMES, 0)
+    end, 0)
+end
+
 local function ItemFlingToContainer(item)
     local transfer = item._loot_pump_transfer
     if not CanFinish(item, transfer) then
@@ -190,6 +234,10 @@ local function ItemFlingToContainer(item)
     local target_pos = transfer.target:GetPosition()
     local x, y, z = pump.Transform:GetWorldPosition()
     item.Physics:Teleport(x, y + 2.25, z)
+    if transfer.dart ~= nil then
+        MoveDart(item, transfer.target, ContainerHit, true)
+        return
+    end
     local speed = math.sqrt(25 * math.sqrt(pump:GetDistanceSqToInst(transfer.target))) + 1
     transfer.arc = item:AddComponent("complexprojectile")
     transfer.arc:SetHorizontalSpeed(speed)
@@ -230,31 +278,40 @@ local function CatchItem(pump, item, target, capacity)
             return
         end
         item.Transform:SetPosition(pos:Get())
-        if item.Physics == nil or item.components.projectile ~= nil or item.components.complexprojectile ~= nil then
+        if item.Physics == nil or not routing.CheckProjectile(item) then
             return
         end
     end
 
     -- The same item is owned by this pump from suction through the return arc.
     local transfer = { pump = pump, target = target, origin = origin,
-        collision_mask = item.Physics:GetCollisionMask(), abort = ItemMiss }
+        collision_mask = item.Physics:GetCollisionMask(), abort = ItemMiss, dart = item.components.projectile }
     pump._loot_pump_transfers[item] = true
     item._loot_pump_transfer = transfer
     item:ListenForEvent("onremove", ForgetRemovedItem)
     item:ListenForEvent("onputininventory", ItemMiss)
-    transfer.timeout = item:DoTaskInTime(OUTER_RANGE / LOOT_SPEED + 5, ItemMiss)
+    local timeout = OUTER_RANGE / LOOT_SPEED + 5
+    transfer.timeout = item:DoTaskInTime(transfer.dart ~= nil and (timeout + OUTER_RANGE / LOOT_SPEED) or timeout, ItemMiss)
 
     item:AddTag("NOCLICK")
     item:AddTag("lootpump_oncatch")
     SetWallMask(item)
-    transfer.projectile = item:AddComponent("projectile")
-    transfer.projectile:SetSpeed(LOOT_SPEED)
-    transfer.projectile:SetOnMissFn(ItemMiss)
-    transfer.projectile:SetOnHitFn(ItemHit)
-    transfer.projectile:SetOnDeflectFn(ItemMiss)
-    transfer.projectile:SetKeepOnDeflect(true)
-    transfer.projectile:SetHitDist(0.2)
-    transfer.projectile:Throw(pump, pump)
+    if transfer.dart ~= nil then
+        if config.LOOT_PUMP_WALLS then
+            transfer.dart_mask = item.Physics:GetCollisionMask()
+        end
+        item:ListenForEvent("onthrown", ItemMiss)
+        MoveDart(item, pump, ItemHit)
+    else
+        transfer.projectile = item:AddComponent("projectile")
+        transfer.projectile:SetSpeed(LOOT_SPEED)
+        transfer.projectile:SetOnMissFn(ItemMiss)
+        transfer.projectile:SetOnHitFn(ItemHit)
+        transfer.projectile:SetOnDeflectFn(ItemMiss)
+        transfer.projectile:SetKeepOnDeflect(true)
+        transfer.projectile:SetHitDist(0.2)
+        transfer.projectile:Throw(pump, pump)
+    end
 
     if not pump.AnimState:IsCurrentAnimation("firing") then
         pump.AnimState:PlayAnimation("aspiration")
