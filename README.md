@@ -8,6 +8,9 @@
 
 配方需要由炼金引擎解锁，材料为 1 个齿轮、1 个旋转的风扇和 2 个电子元件。
 
+- **只收纳箱内已有物品**默认关闭。先放入一件样品，泵才会向该容器存入同种物品。取走最后一件样品后，停止向该容器投递。
+- 两组排除开关默认关闭。可以分别排除螨地爬、薇机人和称手遥控器，以及猪皮、生高脚鸟蛋和芝士蛋糕（粉末蛋糕）。
+
 ## 来源与贡献
 
 原版工坊条目为 Loot Pump（ID `2208128427`）。工坊页面列名为 Gleenus、Ako 和 Catherine，原版 `modinfo.lua` 署名为 Gleenus、Catherine 和 Jess。 [原版工坊](https://steamcommunity.com/sharedfiles/filedetails/?id=2208128427) · [非商业许可与版权归属](LICENSE) · [贡献指南](CONTRIBUTING.md)

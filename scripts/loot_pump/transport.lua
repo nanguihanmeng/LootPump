@@ -205,6 +205,7 @@ local function GiveItem(container, item, transfer)
         end
         if entry == nil or entry.room < amount or not portion:IsValid() or not routing.CanMoveItem(portion)
             or not target:IsValid() or target.components.container ~= container
+            or not routing.HasRequiredItem(container, portion)
             or not container:GiveItem(portion, entry.slot, nil, false) then
             if portion ~= item and portion:IsValid() then
                 Settle(portion, transfer, true)
@@ -244,21 +245,33 @@ local function ContainerHit(item)
         end
     end
     if item:IsValid() and routing.CanMoveItem(item) then
-        if transfer.overflow and not deposited then
+        if transfer.overflow and not deposited and target:IsValid() and target.components.container == container
+            and routing.HasRequiredItem(container, item) then
             local stack = item.components.stackable
-            local dropped = stack ~= nil and stack:StackSize() > 1 and stack:Get(1) or item
-            if dropped ~= nil and dropped:IsValid() and routing.CanMoveItem(dropped) then
-                if dropped ~= item then
-                    dropped.Transform:SetPosition(item.Transform:GetWorldPosition())
-                end
-                MarkOverflow(transfer.pump, dropped)
-                Settle(dropped, transfer)
+            local pos = item:GetPosition()
+            local dropped = item
+            if stack ~= nil and stack:StackSize() > 1 then
+                dropped = stack:Get(1)
             end
-            if dropped == item then
-                return
+            if dropped ~= nil and dropped:IsValid() and routing.CanMoveItem(dropped) then
+                -- Stack splitting can run listeners that change the destination.
+                if target:IsValid() and target.components.container == container and routing.HasRequiredItem(container, dropped) then
+                    if dropped ~= item then
+                        dropped.Transform:SetPosition(pos:Get())
+                    end
+                    MarkOverflow(transfer.pump, dropped)
+                    Settle(dropped, transfer)
+                    if dropped == item then
+                        return
+                    end
+                elseif dropped ~= item then
+                    Settle(dropped, transfer, true)
+                end
             end
         end
-        Settle(item, transfer, true)
+        if item:IsValid() then
+            Settle(item, transfer, true)
+        end
     end
 end
 

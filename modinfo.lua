@@ -154,9 +154,39 @@ configuration_options =
         default = true,
     },
     {
+        name = "LOOT_PUMP_MATCH_ONLY",
+        label = "Only Store Items Already in the Container",
+        hover = "A container must already hold at least one of the same item. Leave a sample in each container you want to use.",
+        options = {
+            { description = "No", data = false },
+            { description = "Yes", data = true },
+        },
+        default = false,
+    },
+    {
         name = "LOOT_PUMP_OVERFLOW",
         label = "Allow Overflow Throws",
         hover = "Drop one ordinary item at a time beside a full container so another pump can collect it.",
+        options = {
+            { description = "No", data = false },
+            { description = "Yes", data = true },
+        },
+        default = false,
+    },
+    {
+        name = "LOOT_PUMP_SKIP_ROBOTS",
+        label = "Skip Robots and Remote",
+        hover = "Leave Terramites, W.I.N.bots and the Handy Remote on the ground.",
+        options = {
+            { description = "No", data = false },
+            { description = "Yes", data = true },
+        },
+        default = false,
+    },
+    {
+        name = "LOOT_PUMP_SKIP_BAIT",
+        label = "Skip Pig Skin, Tallbird Eggs and Powdercake",
+        hover = "Leave Pig Skin, Tallbird Eggs and Powdercake on the ground.",
         options = {
             { description = "No", data = false },
             { description = "Yes", data = true },
