@@ -38,8 +38,9 @@ Assets = {
 }
 PrefabFiles = { "loot_pump" }
 
-GLOBAL.STRINGS.NAMES.LOOT_PUMP = "Loot Pump"
-GLOBAL.STRINGS.RECIPE_DESC.LOOT_PUMP = "Throw items into containers."
+local is_chinese = GetModConfigData("LOOT_PUMP_LANGUAGE") == "zh"
+GLOBAL.STRINGS.NAMES.LOOT_PUMP = is_chinese and "拾物泵" or "Loot Pump"
+GLOBAL.STRINGS.RECIPE_DESC.LOOT_PUMP = is_chinese and "把地上的物品收进附近的容器。" or "Throw items into containers."
 AddMinimapAtlas("minimap/loot_pump.xml")
 
 AddRecipe2("loot_pump", {
