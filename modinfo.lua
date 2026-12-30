@@ -134,7 +134,7 @@ configuration_options =
 	{
 		name = "LOOT_PUMP_WALLS",
 		label = "Loot through walls?",
-		hover = "Itens being looted can pass through walls?",
+		hover = "Allow items being moved to pass through walls?",
 		options =	
 		{
 			{description = " No", data = false},
@@ -142,4 +142,25 @@ configuration_options =
 		},
 		default = true,
 	},
+
+    {
+        name = "LOOT_PUMP_STACKS",
+        label = "Collect Stacks",
+        hover = "Collect up to one destination slot per throw. Overflow throws still move one item.",
+        options = {
+            { description = "No", data = false },
+            { description = "Yes", data = true },
+        },
+        default = false,
+    },
+    {
+        name = "LOOT_PUMP_OVERFLOW",
+        label = "Allow Overflow Throws",
+        hover = "Drop items at a full container to feed another pump. Disable this to leave overflow where it lies.",
+        options = {
+            { description = "No", data = false },
+            { description = "Yes", data = true },
+        },
+        default = true,
+    },
 }

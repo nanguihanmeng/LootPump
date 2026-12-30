@@ -1,0 +1,247 @@
+local config = require("loot_pump/config")
+
+local ITEM_BLACKLIST = {
+    amulet = true,
+    beemine = true,
+    birdtrap = true,
+    boat_magnet = true,
+    boat_magnet_beacon = true,
+    boat_magnet_kit = true,
+    bullkelp_root = true,
+    chester_eyebone = true,
+    glommerflower = true,
+    heatrock = true,
+    hutch_fishbowl = true,
+    lantern = true,
+    moonrockseed = true,
+    pumpkin_lantern = true,
+    redlantern = true,
+    storage_robot = true,
+    tallbirdegg = true,
+    trap = true,
+    trap_bramble = true,
+    trap_teeth = true,
+    winona_storage_robot = true,
+}
+
+local CONTAINER_BLACKLIST = {
+    bundle = true,
+    chester = true,
+    hutch = true,
+    livingtree_halloween = true,
+    mushroom_light = true,
+    mushroom_light2 = true,
+    sacred_chest = true,
+    tacklecontainer = true,
+    supertacklecontainer = true,
+    teleportato_base = true,
+    winter_tree = true,
+    winter_twiggytree = true,
+    winter_deciduoustree = true,
+    wobybig = true,
+    wobysmall = true,
+}
+
+local SPOILED_ITEMS = {
+    spoiled_food = true,
+    rottenegg = true,
+    spoiled_fish = true,
+    spoiled_fish_small = true,
+}
+
+local ITEM_MUST_TAGS = { "_inventoryitem" }
+local ITEM_CANT_TAGS = {
+    "FX",
+    "DECOR",
+    "NOCLICK",
+    "noclick",
+    "INLIMBO",
+    "lootpump_oncatch",
+    "lootpump_onflight",
+    "birds",
+    "trap",
+    "canbetrapped",
+    "smallcreature",
+    "irreplaceable",
+    "event_trigger",
+    "mineactive",
+    "catchable",
+    "fire",
+    "heavy",
+    "outofreach",
+    "deployedplant",
+    "storagerobot",
+    "boatmagnetbeacon",
+}
+local CONTAINER_MUST_TAGS = { "_container" }
+local CONTAINER_CANT_TAGS = {
+    "FX",
+    "DECOR",
+    "NOCLICK",
+    "INLIMBO",
+    "burnt",
+    "fire",
+    "companion",
+    "wx78_backupbody",
+    "portablestorage",
+    "mermonly",
+    "mastercookware",
+}
+
+local function IsBurning(inst)
+    local burnable = inst.components.burnable
+    return burnable ~= nil and burnable:IsBurning()
+end
+
+local function CanMoveItem(item)
+    local inventory = item.components.inventoryitem
+    return inventory ~= nil and inventory.canbepickedup and inventory.cangoincontainer
+        and not inventory.canonlygoinpocket and not inventory.canonlygoinpocketorpocketcontainers
+        and not inventory:IsHeld() and not item:IsInLimbo()
+        and not item:HasTag("fire") and not IsBurning(item)
+end
+
+local function CheckValidItem(pump, item)
+    local components = item.components
+    return not ITEM_BLACKLIST[item.prefab] and item.Physics ~= nil
+        and CanMoveItem(item) and not item:HasTag("burnt")
+        and components.projectile == nil and components.complexprojectile == nil
+        and (config.LOOT_PUMP_EQUIP or components.equippable == nil)
+        and (components.bait == nil or components.bait.trap == nil)
+        and (components.health == nil or components.health:IsDead())
+        and item:GetPosition().y < 0.05 and item:IsOnPassablePoint()
+        and item:GetCurrentPlatform() == pump:GetCurrentPlatform()
+end
+
+local function LookForItems(pump, radius)
+    local x, y, z = pump.Transform:GetWorldPosition()
+    return TheSim:FindEntities(x, y, z, radius, ITEM_MUST_TAGS, ITEM_CANT_TAGS)
+end
+
+local function CheckValidContainer(pump, target, inner_range, outer_range)
+    if not target:IsValid() or target:IsInLimbo() or target:HasTag("burnt")
+        or CONTAINER_BLACKLIST[target.prefab] or IsBurning(target)
+        or target:GetCurrentPlatform() ~= pump:GetCurrentPlatform() or not target:IsOnPassablePoint() then
+        return
+    end
+
+    local distance = pump:GetDistanceSqToInst(target)
+    local components = target.components
+    local container = components.container
+    if container ~= nil and not container.readonlycontainer
+        and (container.canbeopened or container.canacceptgivenitems)
+        and (container.type == nil or container.type == "chest" or container.type == "pack")
+        and components.inventoryitem == nil and components.health == nil and components.locomotor == nil
+        and components.stewer == nil and components.dryer == nil and components.dryingrack == nil
+        and distance >= inner_range * inner_range and distance <= outer_range * outer_range then
+        return container
+    end
+end
+
+local function FindNearbyContainers(pump, inner_range, outer_range)
+    local x, y, z = pump.Transform:GetWorldPosition()
+    local containers = {}
+    for _, target in ipairs(TheSim:FindEntities(x, y, z, outer_range, CONTAINER_MUST_TAGS, CONTAINER_CANT_TAGS)) do
+        local container = CheckValidContainer(pump, target, inner_range, outer_range)
+        if container ~= nil then
+            containers[#containers + 1] = container
+        end
+    end
+    return containers
+end
+
+-- Return the slot, its capacity, whether it groups with the item, and whether this container accepts the item type.
+local function FindContainerSlot(container, item)
+    local stack = item.components.stackable
+    local accepts_stacks = stack ~= nil and container:AcceptsStacks()
+    local size = accepts_stacks and stack:StackSize() or 1
+    local specific = container:GetSpecificSlotForItem(item)
+    local first = specific or 1
+    local last = specific or container:GetNumSlots()
+    local empty, empty_capacity, has_same, accepts_item
+
+    for slot = first, last do
+        if container:CanTakeItemInSlot(item, slot) then
+            accepts_item = true
+            local existing = container:GetItemInSlot(slot)
+            if existing == nil then
+                if empty == nil then
+                    empty = slot
+                    empty_capacity = accepts_stacks
+                        and math.min(size, container.infinitestacksize and size or (stack.originalmaxsize or stack.maxsize)) or 1
+                end
+            elseif existing.prefab == item.prefab then
+                has_same = true
+                local other_stack = existing.components.stackable
+                if accepts_stacks and other_stack ~= nil and other_stack:CanStackWith(item)
+                    and stack:CanStackWith(existing) and other_stack:RoomLeft() > 0 then
+                    return slot, math.min(size, other_stack:RoomLeft()), true, true
+                end
+            end
+        end
+    end
+    return empty, empty_capacity, has_same, accepts_item
+end
+
+local function GetPerishRate(target, item)
+    if item.components.perishable == nil then
+        return 1
+    end
+    local preserver = target.components.preserver
+    local rate = 1
+    if preserver ~= nil then
+        local ok, value = pcall(preserver.GetPerishRateMultiplier, preserver, item)
+        -- Native perishable compares these operands before it computes decay.
+        if not ok or type(value) ~= "number" or type(TUNING.PERISH_FRIDGE_MULT) ~= "number" then
+            return
+        end
+        rate = value
+    elseif target:HasTag("fridge") then
+        rate = tonumber(item:HasTag("frozen") and not target:HasAnyTag("nocool", "lowcool")
+            and TUNING.PERISH_COLD_FROZEN_MULT or TUNING.PERISH_FRIDGE_MULT)
+    elseif target:HasTag("foodpreserver") then
+        rate = tonumber(TUNING.PERISH_FOOD_PRESERVER_MULT)
+    end
+    if rate == nil or not (rate > -math.huge and rate < math.huge) then
+        return
+    end
+    return SPOILED_ITEMS[item.prefab] and 1 or math.min(rate, 1)
+end
+
+local function LookForContainers(containers, item, allow_overflow)
+    local best, best_perish, overflow, overflow_count = nil, 1, nil, 0
+    for _, container in ipairs(containers) do
+        local slot, capacity, matches, accepts_item = FindContainerSlot(container, item)
+        local perish = accepts_item and GetPerishRate(container.inst, item)
+        if perish and slot ~= nil then
+            if matches then
+                return container.inst, capacity, false
+            end
+            if best == nil or perish < best_perish then
+                best, best_perish = { container.inst, capacity }, perish
+            end
+        elseif perish and allow_overflow and container:IsFull() then
+            overflow_count = overflow_count + 1
+            if math.random(overflow_count) == 1 then
+                overflow = container.inst
+            end
+        end
+    end
+    if best ~= nil then
+        return best[1], best[2], false
+    end
+    if overflow ~= nil then
+        return overflow, 1, true
+    end
+end
+
+return {
+    CanMoveItem = CanMoveItem,
+    CheckValidItem = CheckValidItem,
+    LookForItems = LookForItems,
+    FindNearbyContainers = FindNearbyContainers,
+    CheckValidContainer = CheckValidContainer,
+    FindContainerSlot = FindContainerSlot,
+    GetPerishRate = GetPerishRate,
+    LookForContainers = LookForContainers,
+}
