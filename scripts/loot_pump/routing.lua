@@ -241,10 +241,10 @@ end
 
 local function GetItemCategory(item)
     if item.components.fertilizer ~= nil or item:HasTag("poop_flingomatic_fertilizer") then
-        return config.LOOT_PUMP_FERTILIZER and "fertilizer" or "general"
+        return config.LOOT_PUMP_FERTILIZER and Prefabs.poop_flingomatic ~= nil and "fertilizer" or "general"
     end
     if IsCropSeed(item) then
-        return config.LOOT_PUMP_SEEDS and "seeds" or "food"
+        return config.LOOT_PUMP_SEEDS and Prefabs.seedomatic ~= nil and "seeds" or "food"
     end
     local edible = item.components.edible
     if edible ~= nil then

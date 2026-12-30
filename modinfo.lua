@@ -1,3 +1,4 @@
+-- The mod menu is loaded before the host's world language is available.
 local is_chinese = locale == "zh" or locale == "zhr"
 local function Text(english, chinese)
     return is_chinese and chinese or english
@@ -14,7 +15,7 @@ The Loot Pump collects ground items after a configurable delay. It tries to stor
 There are two placement rings, the inner ring defines the looting region and the outer ring defines the container region.
 NOTE: If the option "Two Zones" is activated, containers in the inner ring will not be considered by the Loot Pump.
 
-By default, fertilizer goes to the Poop Flingomatic, crop seeds go to the Seedomatic, and food goes to the Salt Box, Ice Box or another preserving container. Items stay on the ground when their eligible containers have no room. With "Allow Overflow Throws" enabled, ordinary items can be dropped beside full containers for transport between pumps.
+With Farm Automat available, fertilizer goes to the Poop Flingomatic and crop seeds go to the Seedomatic by default. If the corresponding machine type is unavailable or its routing option is off, fertilizer is sorted as ordinary loot and crop seeds as food. Food goes only into preserving containers, with Salt Boxes first and Ice Boxes next. Items stay on the ground when their eligible containers have no room. With "Allow Overflow Throws" enabled, a pump can drop one ordinary item at a time beside a full container for another pump to collect.
 
 The range, inner ring size, scan interval, looting speed and sound effects can be configured.
 
@@ -61,7 +62,7 @@ v1.03:
 
 开启拾取与投递分区后，泵只拾取内圈里的物品，并投递到内外圈之间的容器。
 
-默认将肥料送入施肥机、作物种子送入播种机。食物优先送往盐盒，其次是冰箱和其他保鲜容器。符合条件的容器都装满时，物品留在地上。开启满箱接力后，普通物品可以投到满箱旁，再由另一台泵接手。
+启用 Farm Automat 时，默认将肥料送入施肥机、作物种子送入播种机。未加载对应机型或关闭对应分流时，肥料按普通物品收纳，作物种子按食物收纳。食物仅放入保鲜容器，优先盐盒，其次冰箱。符合条件的容器都装满时，物品留在地上。开启满箱接力后，泵每次可以把一件普通物品投到满箱旁，再由另一台泵接手。
 
 收纳范围、内圈大小、检测间隔、搬运速度和音效均可在模组设置中调整。
 
@@ -97,8 +98,8 @@ configuration_options =
     {
         name = "LOOT_PUMP_LANGUAGE",
         label = Text("Language", "模组语言"),
-        hover = Text("Choose the language for Loot Pump's in-world text. Reopen the world after changing it.",
-            "设置拾物泵的物品名称和制作说明。更改后需重新加载世界。"),
+        hover = Text("Sets the item name and recipe description in this world. Defaults to English. The mod menu follows the game language. Reopen the world to apply.",
+            "设置本世界内的物品名称和制作说明，默认为英文。模组菜单跟随游戏语言。更改后需重新加载世界。"),
         options = {
             { description = "English", data = "en" },
             { description = "简体中文", data = "zh" },
@@ -173,7 +174,7 @@ configuration_options =
 	{
 		name = "LOOT_PUMP_WALLS",
 		label = Text("Loot through walls?", "搬运穿墙"),
-		hover = Text("Itens being looted can pass through walls?", "允许搬运中的物品穿过墙壁。"),
+		hover = Text("Allow items being moved to pass through walls?", "允许搬运中的物品穿过墙壁。"),
 		options =	
 		{
 			{description = Text(" No", "关闭"), data = false},
@@ -195,8 +196,8 @@ configuration_options =
     {
         name = "LOOT_PUMP_OVERFLOW",
         label = Text("Allow Overflow Throws", "满箱接力"),
-        hover = Text("Allow ordinary items to land beside a full container so another pump can collect them.",
-            "普通物品可以投到满箱旁，再由另一台泵接手。"),
+        hover = Text("Drop one ordinary item at a time beside a full container so another pump can collect it.",
+            "每次把一件普通物品投到满箱旁，再由另一台泵接手。"),
         options = {
             { description = Text("No", "关闭"), data = false },
             { description = Text("Yes", "开启"), data = true },
@@ -221,7 +222,8 @@ configuration_options =
     {
         name = "LOOT_PUMP_INTERVAL",
         label = Text("Ground Scan Interval", "地面物品扫描间隔"),
-        hover = Text("Seconds between ground-item scans while a pump is on.", "拾物泵运转时，每隔多久检查一次地上的物品。"),
+        hover = Text("Time between ground-item scans. The first scan runs one second after the pump starts.",
+            "两次地面扫描之间的间隔。开泵一秒后进行首次扫描。"),
         options = {
             { description = Text("0.25 s", "0.25 秒"), data = 0.25 },
             { description = Text("0.5 s", "0.5 秒"), data = 0.5 },
@@ -247,7 +249,8 @@ configuration_options =
     {
         name = "LOOT_PUMP_FERTILIZER",
         label = Text("Fertilizer to Flingomatic", "肥料送入施肥机"),
-        hover = Text("Send fertilizer to Poop Flingomatic. Turn off to sort it as ordinary loot.", "将肥料送入施肥机。关闭后，肥料按普通物品收纳。"),
+        hover = Text("Send fertilizer only to Poop Flingomatics. If none in range can accept it, leave it on the ground. If the machine type is unavailable or this is off, sort it as ordinary loot.",
+            "肥料只送入施肥机，附近没有能收纳的施肥机时留在地上。未加载该机型或关闭此项时，按普通物品收纳。"),
         options = {
             { description = Text("No", "关闭"), data = false },
             { description = Text("Yes", "开启"), data = true },
@@ -257,7 +260,8 @@ configuration_options =
     {
         name = "LOOT_PUMP_SEEDS",
         label = Text("Seeds to Seedomatic", "种子送入播种机"),
-        hover = Text("Send crop seeds to Seedomatic. Turn off to sort them with food.", "将作物种子送入播种机。关闭后，作物种子按食物收纳。"),
+        hover = Text("Send crop seeds only to Seedomatics. If none in range can accept them, leave them on the ground. If the machine type is unavailable or this is off, sort them with food.",
+            "作物种子只送入播种机，附近没有能收纳的播种机时留在地上。未加载该机型或关闭此项时，按食物收纳。"),
         options = {
             { description = Text("No", "关闭"), data = false },
             { description = Text("Yes", "开启"), data = true },
