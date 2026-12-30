@@ -134,7 +134,7 @@ configuration_options =
 	{
 		name = "LOOT_PUMP_WALLS",
 		label = "Loot through walls?",
-		hover = "Itens being looted can pass through walls?",
+		hover = "Allow items being moved to pass through walls?",
 		options =	
 		{
 			{description = " No", data = false},
