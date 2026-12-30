@@ -190,4 +190,24 @@ configuration_options =
         },
         default = 0.5,
     },
+    {
+        name = "LOOT_PUMP_FERTILIZER",
+        label = "Fertilizer to Flingomatic",
+        hover = "Send fertilizer to Poop Flingomatic. Turn off to sort it as ordinary loot.",
+        options = {
+            { description = "No", data = false },
+            { description = "Yes", data = true },
+        },
+        default = true,
+    },
+    {
+        name = "LOOT_PUMP_SEEDS",
+        label = "Seeds to Seedomatic",
+        hover = "Send crop seeds to Seedomatic. Turn off to sort them with food.",
+        options = {
+            { description = "No", data = false },
+            { description = "Yes", data = true },
+        },
+        default = true,
+    },
 }

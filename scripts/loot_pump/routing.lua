@@ -56,6 +56,11 @@ local SPOILED_ITEMS = {
     spoiled_fish_small = true,
 }
 
+local FARM_CONTAINERS = {
+    poop_flingomatic = "fertilizer",
+    seedomatic = "seeds",
+}
+
 local ITEM_MUST_TAGS = { "_inventoryitem" }
 local ITEM_CANT_TAGS = {
     "FX",
@@ -76,7 +81,6 @@ local ITEM_CANT_TAGS = {
     "fire",
     "heavy",
     "outofreach",
-    "deployedplant",
     "storagerobot",
     "boatmagnetbeacon",
 }
@@ -114,12 +118,18 @@ local function CheckProjectile(item)
         return projectile ~= nil and not projectile:IsThrown() and item.components.complexprojectile == nil
     end
     return projectile == nil and item.components.complexprojectile == nil
+        and not (item.components.seedomaticseed ~= nil and item:HasTag("NOBLOCK"))
+end
+
+local function IsCropSeed(item)
+    return not item:HasTag("treeseed") and (item.prefab == "seeds" or item.prefab:match("_seeds$") ~= nil)
 end
 
 local function CheckValidItem(pump, item)
     local components = item.components
     return not ITEM_BLACKLIST[item.prefab] and item.Physics ~= nil
         and CanMoveItem(item) and not item:HasTag("burnt")
+        and (not item:HasTag("deployedplant") or IsCropSeed(item))
         and CheckProjectile(item)
         and (config.LOOT_PUMP_EQUIP or components.equippable == nil)
         and (components.bait == nil or components.bait.trap == nil)
@@ -145,7 +155,9 @@ local function CheckValidContainer(pump, target, inner_range, outer_range)
     local container = components.container
     if container ~= nil and not container.readonlycontainer
         and (container.canbeopened or container.canacceptgivenitems)
-        and (container.type == nil or container.type == "chest" or container.type == "pack")
+        and (FARM_CONTAINERS[target.prefab] ~= nil or container.type == nil
+            or container.type == "chest" or container.type == "pack")
+        and target.prefab ~= "ea_farm_plow_machine"
         and components.inventoryitem == nil and components.health == nil and components.locomotor == nil
         and components.stewer == nil and components.dryer == nil and components.dryingrack == nil
         and distance >= inner_range * inner_range and distance <= outer_range * outer_range then
@@ -227,17 +239,57 @@ local function GetPerishRate(target, item)
     return SPOILED_ITEMS[item.prefab] and 1 or math.min(rate, 1)
 end
 
+local function GetItemCategory(item)
+    if item.components.fertilizer ~= nil or item:HasTag("poop_flingomatic_fertilizer") then
+        return config.LOOT_PUMP_FERTILIZER and "fertilizer" or "general"
+    end
+    if IsCropSeed(item) then
+        return config.LOOT_PUMP_SEEDS and "seeds" or "food"
+    end
+    local edible = item.components.edible
+    if edible ~= nil then
+        -- Materials such as logs and grass have edible components for specific creatures.
+        for _, foodtype in ipairs(FOODGROUP.OMNI.types) do
+            if edible.foodtype == foodtype then
+                return "food"
+            end
+        end
+    end
+    return "general"
+end
+
+local function GetContainerPriority(target, item, category)
+    local perish = GetPerishRate(target, item)
+    if perish == nil then
+        return
+    end
+    local machine = FARM_CONTAINERS[target.prefab]
+    if machine ~= nil or category == "fertilizer" or category == "seeds" then
+        return machine == category and 0 or nil
+    end
+    if category == "general" then
+        return 0
+    elseif target.prefab == "saltbox" and (item.components.perishable == nil or perish < 1) then
+        return 0
+    elseif target:HasTag("fridge") then
+        return 1
+    elseif perish < 1 or target:HasTag("foodpreserver") then
+        return 2 + math.max(-1, perish) / 2
+    end
+end
+
 local function GetItemCount(item)
     local stack = item.components.stackable
     return config.LOOT_PUMP_STACKS and stack ~= nil and stack:StackSize() or 1
 end
 
 local function LookForContainers(containers, item, allow_overflow)
+    local category = GetItemCategory(item)
     local count = GetItemCount(item)
     local best, best_capacity, best_priority, best_matches
     local overflow, overflow_count = nil, 0
     for _, container in ipairs(containers) do
-        local priority = GetPerishRate(container.inst, item)
+        local priority = GetContainerPriority(container.inst, item, category)
         if priority ~= nil then
             local _, capacity, matches, accepts_item = FindContainerSlots(container, item, count)
             if capacity > 0 then
@@ -246,7 +298,7 @@ local function LookForContainers(containers, item, allow_overflow)
                     and (capacity > best_capacity or (capacity == best_capacity and matches and not best_matches))) then
                     best, best_capacity, best_priority, best_matches = container.inst, capacity, priority, matches
                 end
-            elseif allow_overflow and accepts_item and container:IsFull() then
+            elseif category == "general" and allow_overflow and accepts_item and container:IsFull() then
                 overflow_count = overflow_count + 1
                 if math.random(overflow_count) == 1 then
                     overflow = container.inst
@@ -271,6 +323,8 @@ return {
     CheckValidContainer = CheckValidContainer,
     FindContainerSlots = FindContainerSlots,
     GetPerishRate = GetPerishRate,
+    GetItemCategory = GetItemCategory,
     GetItemCount = GetItemCount,
+    GetContainerPriority = GetContainerPriority,
     LookForContainers = LookForContainers,
 }
