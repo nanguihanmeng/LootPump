@@ -16,6 +16,23 @@ local ANIMATED_CONTAINERS = {
 local overflow_history = setmetatable({}, { __mode = "k" })
 local retry_after = setmetatable({}, { __mode = "k" })
 
+local function ForgetRetry(item)
+    retry_after[item] = nil
+    item:RemoveEventCallback("ondropped", ForgetRetry)
+    item:RemoveEventCallback("onputininventory", ForgetRetry)
+end
+
+local function CanRetry(item, now)
+    local due = retry_after[item]
+    if due ~= nil then
+        if now < due then
+            return false
+        end
+        ForgetRetry(item)
+    end
+    return true
+end
+
 local function ForgetOverflow(item)
     overflow_history[item] = nil
     item:RemoveEventCallback("onputininventory", ForgetOverflow)
@@ -127,8 +144,14 @@ end
 local function ItemMiss(item)
     local transfer, dart_is_thrown = Release(item)
     if transfer ~= nil and not dart_is_thrown then
-        retry_after[item] = GetTime() + 3
         Settle(item, transfer)
+        local inventory = item:IsValid() and item.components.inventoryitem
+        if inventory and not inventory:IsHeld() and not item:IsInLimbo() then
+            -- Settle may call OnDropped itself. Only future inventory events clear this retry.
+            retry_after[item] = GetTime() + 3
+            item:ListenForEvent("ondropped", ForgetRetry)
+            item:ListenForEvent("onputininventory", ForgetRetry)
+        end
     end
 end
 
@@ -326,13 +349,14 @@ local function DoUpdate(pump)
         return
     end
     local containers
+    local now = GetTime()
     local next_item = pump._loot_pump_next_item or 1
     for _ = 1, math.min(#items, ITEMS_PER_UPDATE) do
         local index = (next_item - 1) % #items + 1
         local item = items[index]
         next_item = index + 1
         pump._loot_pump_next_item = next_item
-        if (retry_after[item] == nil or retry_after[item] <= GetTime()) and routing.CheckValidItem(pump, item) then
+        if CanRetry(item, now) and routing.CheckValidItem(pump, item) then
             containers = containers or routing.FindNearbyContainers(pump, INNER_RANGE, OUTER_RANGE)
             if #containers == 0 then
                 return
