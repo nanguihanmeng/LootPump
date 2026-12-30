@@ -9,7 +9,7 @@ The Loot Pump collects ground items after a configurable delay. It tries to stor
 There are two placement rings, the inner ring defines the looting region and the outer ring defines the container region.
 NOTE: If the option "Two Zones" is activated, containers in the inner ring will not be considered by the Loot Pump.
 
-By default, fertilizer goes to the Poop Flingomatic, crop seeds go to the Seedomatic, and food goes to the Salt Box, Ice Box or another preserving container. Items stay on the ground when their eligible containers have no room. With "Allow Overflow Throws" enabled, ordinary items can be dropped beside full containers for transport between pumps.
+With Farm Automat available, fertilizer goes to the Poop Flingomatic and crop seeds go to the Seedomatic by default. If the corresponding machine type is unavailable or its routing option is off, fertilizer is sorted as ordinary loot and crop seeds as food. Food goes only into preserving containers, with Salt Boxes first and Ice Boxes next. Items stay on the ground when their eligible containers have no room. With "Allow Overflow Throws" enabled, a pump can drop one ordinary item at a time beside a full container for another pump to collect.
 
 The range, inner ring size, scan interval, looting speed and sound effects can be configured.
 
@@ -134,7 +134,7 @@ configuration_options =
 	{
 		name = "LOOT_PUMP_WALLS",
 		label = "Loot through walls?",
-		hover = "Itens being looted can pass through walls?",
+		hover = "Allow items being moved to pass through walls?",
 		options =	
 		{
 			{description = " No", data = false},
@@ -156,7 +156,7 @@ configuration_options =
     {
         name = "LOOT_PUMP_OVERFLOW",
         label = "Allow Overflow Throws",
-        hover = "Allow ordinary items to land beside a full container so another pump can collect them.",
+        hover = "Drop one ordinary item at a time beside a full container so another pump can collect it.",
         options = {
             { description = "No", data = false },
             { description = "Yes", data = true },
@@ -181,7 +181,7 @@ configuration_options =
     {
         name = "LOOT_PUMP_INTERVAL",
         label = "Ground Scan Interval",
-        hover = "Seconds between ground-item scans while a pump is on.",
+        hover = "Time between ground-item scans. The first scan runs one second after the pump starts.",
         options = {
             { description = "0.25 s", data = 0.25 },
             { description = "0.5 s", data = 0.5 },
@@ -206,7 +206,7 @@ configuration_options =
     {
         name = "LOOT_PUMP_FERTILIZER",
         label = "Fertilizer to Flingomatic",
-        hover = "Send fertilizer to Poop Flingomatic. Turn off to sort it as ordinary loot.",
+        hover = "Send fertilizer only to Poop Flingomatics. If none in range can accept it, leave it on the ground. If the machine type is unavailable or this is off, sort it as ordinary loot.",
         options = {
             { description = "No", data = false },
             { description = "Yes", data = true },
@@ -216,7 +216,7 @@ configuration_options =
     {
         name = "LOOT_PUMP_SEEDS",
         label = "Seeds to Seedomatic",
-        hover = "Send crop seeds to Seedomatic. Turn off to sort them with food.",
+        hover = "Send crop seeds only to Seedomatics. If none in range can accept them, leave them on the ground. If the machine type is unavailable or this is off, sort them with food.",
         options = {
             { description = "No", data = false },
             { description = "Yes", data = true },
