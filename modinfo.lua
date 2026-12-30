@@ -134,7 +134,7 @@ configuration_options =
 	{
 		name = "LOOT_PUMP_WALLS",
 		label = "Loot through walls?",
-		hover = "Itens being looted can pass through walls?",
+		hover = "Allow items being moved to pass through walls?",
 		options =	
 		{
 			{description = " No", data = false},
@@ -156,7 +156,7 @@ configuration_options =
     {
         name = "LOOT_PUMP_OVERFLOW",
         label = "Allow Overflow Throws",
-        hover = "Allow ordinary items to land beside a full container so another pump can collect them.",
+        hover = "Drop one ordinary item at a time beside a full container so another pump can collect it.",
         options = {
             { description = "No", data = false },
             { description = "Yes", data = true },
@@ -181,7 +181,7 @@ configuration_options =
     {
         name = "LOOT_PUMP_INTERVAL",
         label = "Ground Scan Interval",
-        hover = "Seconds between ground-item scans while a pump is on.",
+        hover = "Time between ground-item scans. The first scan runs one second after the pump starts.",
         options = {
             { description = "0.25 s", data = 0.25 },
             { description = "0.5 s", data = 0.5 },

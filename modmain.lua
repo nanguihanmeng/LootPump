@@ -1,8 +1,16 @@
 local config = GLOBAL.require("loot_pump/config")
+local CONFIG_BOUNDS = {
+    LOOT_PUMP_SCALE = { 0.33, 2 },
+    LOOT_PUMP_SPEED = { 0.33, 3 },
+    LOOT_PUMP_INTERVAL = { 0.25, 2 },
+}
+-- Keep numeric bounds aligned with modinfo.lua.
 for key, default in pairs(config) do
     local value = GetModConfigData(key)
+    local bounds = CONFIG_BOUNDS[key]
     if type(value) == type(default) and (type(value) ~= "number" or (value >= 0 and value < math.huge
-        and (key == "LOOT_PUMP_DELAY" or value > 0))) then
+        and (key == "LOOT_PUMP_DELAY" or value > 0)
+        and (bounds == nil or (value >= bounds[1] and value <= bounds[2])))) then
         config[key] = value
     end
 end
@@ -23,6 +31,7 @@ local function OnStackSizeChange(item, data)
     end
 end
 
+-- Track ground age from native inventory events, including ground stack merges.
 AddComponentPostInit("inventoryitem", function(_, inst)
     inst:ListenForEvent("ondropped", OnDropped)
     inst:ListenForEvent("onputininventory", OnPutInInventory)
