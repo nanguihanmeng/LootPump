@@ -165,8 +165,15 @@ local function FindNearbyContainers(pump, inner_range, outer_range)
     return containers
 end
 
+local function HasRequiredItem(container, item)
+    return not config.LOOT_PUMP_MATCH_ONLY or container:Has(item.prefab, 1)
+end
+
 -- Plan explicit legal slots before moving any items. Native GiveItem owns each insertion.
 local function FindContainerSlots(container, item, count)
+    if not HasRequiredItem(container, item) then
+        return {}, 0, false, false
+    end
     local stack = item.components.stackable
     local accepts_stacks = stack ~= nil and container:AcceptsStacks()
     local specific = container:GetSpecificSlotForItem(item)
@@ -269,6 +276,7 @@ return {
     LookForItems = LookForItems,
     FindNearbyContainers = FindNearbyContainers,
     CheckValidContainer = CheckValidContainer,
+    HasRequiredItem = HasRequiredItem,
     FindContainerSlots = FindContainerSlots,
     GetPerishRate = GetPerishRate,
     GetItemCount = GetItemCount,
