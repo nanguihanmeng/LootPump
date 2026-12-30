@@ -169,7 +169,7 @@ end
 local function GiveItem(container, item, transfer)
     local target = container.inst
     if not target:IsValid() or target.components.container ~= container or not item:IsValid()
-        or not routing.CanMoveItem(item) or routing.GetPerishRate(target, item) == nil then
+        or not routing.CanMoveItem(item) or routing.GetContainerPriority(target, item, routing.GetItemCategory(item)) == nil then
         return false
     end
     local deposited = false

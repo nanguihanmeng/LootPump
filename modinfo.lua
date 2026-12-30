@@ -174,6 +174,26 @@ configuration_options =
         default = false,
     },
     {
+        name = "LOOT_PUMP_SKIP_ROBOTS",
+        label = "Skip Robots and Remote",
+        hover = "Leave Terramites, W.I.N.bots and the Handy Remote on the ground.",
+        options = {
+            { description = "No", data = false },
+            { description = "Yes", data = true },
+        },
+        default = false,
+    },
+    {
+        name = "LOOT_PUMP_SKIP_BAIT",
+        label = "Skip Pig Skin, Tallbird Eggs and Powdercake",
+        hover = "Leave Pig Skin, Tallbird Eggs and Powdercake on the ground.",
+        options = {
+            { description = "No", data = false },
+            { description = "Yes", data = true },
+        },
+        default = false,
+    },
+    {
         name = "LOOT_PUMP_DELAY",
         label = "Pickup Delay",
         hover = "Seconds a dropped item waits before the pump can collect it.",
@@ -199,5 +219,25 @@ configuration_options =
             { description = "2 s", data = 2 },
         },
         default = 0.5,
+    },
+    {
+        name = "LOOT_PUMP_FERTILIZER",
+        label = "Fertilizer to Flingomatic",
+        hover = "Send fertilizer only to Poop Flingomatics. If none in range can accept it, leave it on the ground. If the machine type is unavailable or this is off, sort it as ordinary loot.",
+        options = {
+            { description = "No", data = false },
+            { description = "Yes", data = true },
+        },
+        default = true,
+    },
+    {
+        name = "LOOT_PUMP_SEEDS",
+        label = "Seeds to Seedomatic",
+        hover = "Send crop seeds only to Seedomatics. If none in range can accept them, leave them on the ground. If the machine type is unavailable or this is off, sort them with food.",
+        options = {
+            { description = "No", data = false },
+            { description = "Yes", data = true },
+        },
+        default = true,
     },
 }

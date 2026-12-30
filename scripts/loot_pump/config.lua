@@ -8,6 +8,10 @@ return {
     LOOT_PUMP_STACKS = true,
     LOOT_PUMP_MATCH_ONLY = false,
     LOOT_PUMP_OVERFLOW = false,
+    LOOT_PUMP_SKIP_ROBOTS = false,
+    LOOT_PUMP_SKIP_BAIT = false,
     LOOT_PUMP_DELAY = 1,
     LOOT_PUMP_INTERVAL = 0.5,
+    LOOT_PUMP_FERTILIZER = true,
+    LOOT_PUMP_SEEDS = true,
 }
