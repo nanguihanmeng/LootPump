@@ -2,16 +2,41 @@ local config = GLOBAL.require("loot_pump/config")
 local CONFIG_BOUNDS = {
     LOOT_PUMP_SCALE = { 0.33, 2 },
     LOOT_PUMP_SPEED = { 0.33, 3 },
+    LOOT_PUMP_INTERVAL = { 0.25, 2 },
 }
 -- Keep numeric bounds aligned with modinfo.lua.
 for key, default in pairs(config) do
     local value = GetModConfigData(key)
     local bounds = CONFIG_BOUNDS[key]
-    if type(value) == type(default) and (type(value) ~= "number" or (value > 0 and value < math.huge
+    if type(value) == type(default) and (type(value) ~= "number" or (value >= 0 and value < math.huge
+        and (key == "LOOT_PUMP_DELAY" or value > 0)
         and (bounds == nil or (value >= bounds[1] and value <= bounds[2])))) then
         config[key] = value
     end
 end
+
+local function OnDropped(item)
+    item._loot_pump_ground_since = GLOBAL.GetTime()
+end
+
+local function OnPutInInventory(item)
+    item._loot_pump_ground_since = nil
+end
+
+local function OnStackSizeChange(item, data)
+    local inventory = item.components.inventoryitem
+    if data ~= nil and data.stacksize ~= nil and data.oldstacksize ~= nil and data.stacksize > data.oldstacksize
+        and item._loot_pump_transfer == nil and inventory ~= nil and not inventory:IsHeld() then
+        OnDropped(item)
+    end
+end
+
+-- Track ground age from native inventory events, including ground stack merges.
+AddComponentPostInit("inventoryitem", function(_, inst)
+    inst:ListenForEvent("ondropped", OnDropped)
+    inst:ListenForEvent("onputininventory", OnPutInInventory)
+    inst:ListenForEvent("stacksizechange", OnStackSizeChange)
+end)
 
 Assets = {
     Asset("ATLAS", "images/inventoryimages/loot_pump.xml"),

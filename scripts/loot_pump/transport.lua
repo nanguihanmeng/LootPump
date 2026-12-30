@@ -357,16 +357,19 @@ local function DoUpdate(pump)
         next_item = index + 1
         pump._loot_pump_next_item = next_item
         if CanRetry(item, now) and routing.CheckValidItem(pump, item) then
-            containers = containers or routing.FindNearbyContainers(pump, INNER_RANGE, OUTER_RANGE)
-            if #containers == 0 then
-                return
-            end
-            local pumps = overflow_history[item]
-            local allow_overflow = config.LOOT_PUMP_OVERFLOW and (pumps == nil or not pumps[pump])
-            local target, capacity, overflow = routing.LookForContainers(containers, item, allow_overflow)
-            if target ~= nil then
-                CatchItem(pump, item, target, config.LOOT_PUMP_STACKS and not overflow and capacity or 1)
-                return
+            item._loot_pump_ground_since = item._loot_pump_ground_since or now
+            if now - item._loot_pump_ground_since >= config.LOOT_PUMP_DELAY then
+                containers = containers or routing.FindNearbyContainers(pump, INNER_RANGE, OUTER_RANGE)
+                if #containers == 0 then
+                    return
+                end
+                local pumps = overflow_history[item]
+                local allow_overflow = config.LOOT_PUMP_OVERFLOW and (pumps == nil or not pumps[pump])
+                local target, capacity, overflow = routing.LookForContainers(containers, item, allow_overflow)
+                if target ~= nil then
+                    CatchItem(pump, item, target, config.LOOT_PUMP_STACKS and not overflow and capacity or 1)
+                    return
+                end
             end
         end
     end
