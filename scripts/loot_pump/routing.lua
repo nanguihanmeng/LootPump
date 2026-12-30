@@ -1,5 +1,12 @@
 local config = require("loot_pump/config")
 
+local BLOWDARTS = {
+    blowdart_pipe = true,
+    blowdart_sleep = true,
+    blowdart_fire = true,
+    blowdart_yellow = true,
+}
+
 local ITEM_BLACKLIST = {
     amulet = true,
     beemine = true,
@@ -101,11 +108,19 @@ local function CanMoveItem(item)
         and not item:HasTag("fire") and not IsBurning(item)
 end
 
+local function CheckProjectile(item)
+    local projectile = item.components.projectile
+    if BLOWDARTS[item.prefab] then
+        return projectile ~= nil and not projectile:IsThrown() and item.components.complexprojectile == nil
+    end
+    return projectile == nil and item.components.complexprojectile == nil
+end
+
 local function CheckValidItem(pump, item)
     local components = item.components
     return not ITEM_BLACKLIST[item.prefab] and item.Physics ~= nil
         and CanMoveItem(item) and not item:HasTag("burnt")
-        and components.projectile == nil and components.complexprojectile == nil
+        and CheckProjectile(item)
         and (config.LOOT_PUMP_EQUIP or components.equippable == nil)
         and (components.bait == nil or components.bait.trap == nil)
         and (components.health == nil or components.health:IsDead())
@@ -237,6 +252,7 @@ end
 
 return {
     CanMoveItem = CanMoveItem,
+    CheckProjectile = CheckProjectile,
     CheckValidItem = CheckValidItem,
     LookForItems = LookForItems,
     FindNearbyContainers = FindNearbyContainers,
