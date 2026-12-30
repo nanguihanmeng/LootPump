@@ -1,0 +1,103 @@
+Loot Pump Pro Max Ultra 非商业使用与贡献许可
+Loot Pump Pro Max Ultra Noncommercial Use and Contribution License
+
+Copyright (c) 2026 南桂寒梦 and the respective contributors, for the original
+contributions covered by this license.
+
+一、适用范围、原版与署名
+
+本许可适用于 Loot Pump Pro Max Ultra 中许可方有权授权的原创修订代码、文档及素材。
+原版 Loot Pump 的代码、美术、动画、图标等材料的版权及其他权利归原权利人，沿用其
+原有授权条件。修订版对原版材料所作的适配沿用相应权利人的授权范围。
+
+原版 Steam 创意工坊条目为 Loot Pump（2208128427）。工坊页面列名为 Gleenus、Ako
+和 Catherine；原版 1.10 的 modinfo.lua 署名为 Gleenus、Catherine 和 Jess。
+保留两处原有署名。原版链接：
+https://steamcommunity.com/sharedfiles/filedetails/?id=2208128427
+
+维护者记录已获原作者授权开展兼容维护并发布修订版，实际许可范围以原始授权为准。
+上述工坊链接用来标明来源和署名。游戏本体、游戏原生资源和商标的权利归 Klei
+Entertainment 或相应权利人。第三方模组及另有许可的材料各自适用原许可；本文件
+的授权范围限于第一段所列的原创贡献。
+
+二、游玩、修改与协作
+
+你可以为非商业游玩、研究和测试而下载、运行、复制及在本地修改适用材料。你也可
+按 GitHub 服务条款查看和 fork 本仓库，以便审查、协作并向本项目提交修改。使用
+这些材料时，请保留适用的版权、许可与署名说明。
+
+三、商业使用与单独发布
+
+商业使用、销售、付费分发、站外镜像本项目、单独发布改版，或上传到其他创意工坊
+条目，须另获相关权利人许可。保留适用法律和 GitHub 服务条款赋予的权利。其余未
+明确授予的权利由相应权利人保留。
+
+四、贡献
+
+提交供本项目采用的改动，表示你有权提交该贡献，并同意按本许可提供该贡献。你同
+时允许维护者将贡献纳入本项目，通过官方 GitHub 仓库和经维护者授权的官方 Steam
+创意工坊条目进行非商业发布。你保留对该贡献拥有的版权。
+
+五、保证与责任
+
+在适用法律允许的最大范围内，材料按现状提供，不附带明示或默示保证。许可方和贡
+献者不对因使用材料产生的损失承担责任。
+
+1. Scope, upstream material, and attribution
+
+This license covers the original changes, documentation, and assets of Loot
+Pump Pro Max Ultra that their licensors are entitled to license. Copyright
+and other rights in the original Loot Pump code, artwork, animations, icons,
+and other material remain with their respective rights holders under their
+applicable terms. Adaptations of upstream material remain subject to the
+scope of the relevant permissions.
+
+Original Steam Workshop item: Loot Pump (2208128427). The Workshop listing
+credits Gleenus, Ako, and Catherine. The original 1.10 modinfo.lua credits
+Gleenus, Catherine, and Jess. Both credit records are preserved.
+https://steamcommunity.com/sharedfiles/filedetails/?id=2208128427
+
+The maintainer records permission from the original author to maintain
+compatibility and publish a revised version. The original grant governs its
+scope. The Workshop link identifies the source and credits. Rights in the
+base game, native game assets, and trademarks remain with Klei Entertainment
+or the relevant rights holders. Third-party mods and separately licensed
+material remain subject to their applicable terms. The permissions in this
+license apply to the original contributions described in the first paragraph.
+
+2. Play, modification, and collaboration
+
+You may download, run, copy, and locally modify covered material for
+noncommercial play, study, and testing. You may view and fork this repository
+under GitHub's terms for review, collaboration, and contributing changes.
+Keep the applicable copyright, license, and attribution notices.
+
+3. Commercial use and independent publication
+
+Commercial use, sales, paid distribution, off-platform mirroring, separate
+distribution of modified versions, and uploads to other Workshop listings
+require separate permission from the relevant rights holders. Rights under
+applicable law and GitHub's terms continue to apply. All other rights are
+reserved by their respective holders.
+
+4. Contributions
+
+When you submit a change for inclusion, you represent that you are entitled
+to submit it and agree to provide it under this license. You also allow the
+maintainers to include it in this project and distribute it noncommercially
+through the project's official GitHub repository and authorized official
+Steam Workshop listing. You retain the copyright you hold in your contribution.
+
+5. Warranty and liability
+
+To the fullest extent permitted by applicable law, the material is provided
+as is, without express or implied warranties. The licensors and contributors
+are not liable for losses resulting from its use.
+
+适用平台条款 / Applicable platform terms
+
+Klei 模组规范 / Klei modding guidelines:
+https://support.klei.com/hc/en-us/articles/360029555992-Modding-Don-t-Starve-and-Don-t-Starve-Together
+
+Steam 订户协议，第 6 节 / Steam Subscriber Agreement, Section 6:
+https://store.steampowered.com/subscriber_agreement/#6
