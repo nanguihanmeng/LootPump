@@ -163,4 +163,31 @@ configuration_options =
         },
         default = true,
     },
+    {
+        name = "LOOT_PUMP_DELAY",
+        label = "Pickup Delay",
+        hover = "Seconds a dropped item waits before the pump can collect it.",
+        options = {
+            { description = "Off", data = 0 },
+            { description = "0.5 s", data = 0.5 },
+            { description = "1 s", data = 1 },
+            { description = "3 s", data = 3 },
+            { description = "5 s", data = 5 },
+            { description = "10 s", data = 10 },
+            { description = "30 s", data = 30 },
+        },
+        default = 1,
+    },
+    {
+        name = "LOOT_PUMP_INTERVAL",
+        label = "Ground Scan Interval",
+        hover = "Seconds between ground-item scans while a pump is on.",
+        options = {
+            { description = "0.25 s", data = 0.25 },
+            { description = "0.5 s", data = 0.5 },
+            { description = "1 s", data = 1 },
+            { description = "2 s", data = 2 },
+        },
+        default = 0.5,
+    },
 }

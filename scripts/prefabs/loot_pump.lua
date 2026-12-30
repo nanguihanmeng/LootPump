@@ -17,7 +17,7 @@ local function onturnon(inst)
     if not inst:HasTag("burnt") then
         inst.AnimState:PlayAnimation("idle_on", true)
         if inst._loot_pump_task == nil then
-            inst._loot_pump_task = inst:DoPeriodicTask(0.3, transport.DoUpdate, 1)
+            inst._loot_pump_task = inst:DoPeriodicTask(config.LOOT_PUMP_INTERVAL, transport.DoUpdate, 1)
         end
     end
 end

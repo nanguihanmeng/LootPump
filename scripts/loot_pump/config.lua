@@ -7,4 +7,6 @@ return {
     LOOT_PUMP_WALLS = true,
     LOOT_PUMP_STACKS = false,
     LOOT_PUMP_OVERFLOW = true,
+    LOOT_PUMP_DELAY = 1,
+    LOOT_PUMP_INTERVAL = 0.5,
 }

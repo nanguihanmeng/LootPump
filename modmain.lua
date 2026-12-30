@@ -1,10 +1,33 @@
 local config = GLOBAL.require("loot_pump/config")
 for key, default in pairs(config) do
     local value = GetModConfigData(key)
-    if type(value) == type(default) and (type(value) ~= "number" or (value > 0 and value < math.huge)) then
+    if type(value) == type(default) and (type(value) ~= "number" or (value >= 0 and value < math.huge
+        and (key == "LOOT_PUMP_DELAY" or value > 0))) then
         config[key] = value
     end
 end
+
+local function OnDropped(item)
+    item._loot_pump_ground_since = GLOBAL.GetTime()
+end
+
+local function OnPutInInventory(item)
+    item._loot_pump_ground_since = nil
+end
+
+local function OnStackSizeChange(item, data)
+    local inventory = item.components.inventoryitem
+    if data ~= nil and data.stacksize ~= nil and data.oldstacksize ~= nil and data.stacksize > data.oldstacksize
+        and item._loot_pump_transfer == nil and inventory ~= nil and not inventory:IsHeld() then
+        OnDropped(item)
+    end
+end
+
+AddComponentPostInit("inventoryitem", function(_, inst)
+    inst:ListenForEvent("ondropped", OnDropped)
+    inst:ListenForEvent("onputininventory", OnPutInInventory)
+    inst:ListenForEvent("stacksizechange", OnStackSizeChange)
+end)
 
 Assets = {
     Asset("ATLAS", "images/inventoryimages/loot_pump.xml"),
