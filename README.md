@@ -20,3 +20,5 @@
 在仓库根目录用 Lua 5.1 执行 `lua tests/stack_rollback.lua`，核对投递前目标检查和分堆失败后的数量。
 
 `lua tests/routing.lua` 核对保鲜、农机可用性、容量和零延迟播出种子的保护。
+
+`python tests/build_placer_animations.py` 从原版提交重建动画并比对现有 ZIP。用 `--source` 指定原版 ZIP，可在浅克隆中复验。加 `--write` 才会写出成品。

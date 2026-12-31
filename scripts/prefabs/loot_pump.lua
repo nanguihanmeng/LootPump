@@ -9,9 +9,12 @@ local assets = {
 }
 local prefabs = { "collapse_small" }
 local OUTER_RANGE = 15 * config.LOOT_PUMP_SCALE
-local INNER_SCALE = 0.5
+local INNER_SCALE = config.LOOT_PUMP_INNER_SCALE
 local PLACER_SCALE = 0.47 * math.sqrt(OUTER_RANGE)
-local PLACER_ANIM = config.LOOT_PUMP_TWOZN and "placer" or "placer_single"
+local PLACER_ANIM = "placer_single"
+if config.LOOT_PUMP_TWOZN then
+    PLACER_ANIM = INNER_SCALE == 0.5 and "placer" or string.format("placer_%d", math.floor(INNER_SCALE * 100 + 0.5))
+end
 
 local function onturnon(inst)
     if not inst:HasTag("burnt") then
